@@ -1,0 +1,41 @@
+flowchart LR
+  %% Start / End únicos
+  Start((Start)) --> A[Envio de solicitação<br/>(e-mail / formulário)]
+  A --> B[Recepção pelo RH e<br/>Análise de elegibilidade]
+  B --> C{Documentação completa?}
+
+  %% Caminho quando documentação completa
+  C -- Sim --> D[Encaminhar ao gestor<br/>para aprovação]
+
+  %% Caminho quando falta documentação (loop)
+  C -- Não --> E[Solicitar documentação<br/>adicional ao colaborador]
+  E --> F{Documentação enviada<br/>dentro do prazo?}
+  F -- Sim --> G[Receber documentos e<br/>reanalisar pelo RH]
+  G --> C
+  F -- Não --> H[Solicitação arquivada]
+
+  %% Decisão do gestor (aprovado / negado / esclarecimentos)
+  D --> I{Decisão do gestor}
+  I -- Aprovado --> J[Aprovado pelo gestor]
+  I -- Negado --> K[Negado pelo gestor]
+  I -- Esclarecimentos necessários --> L[Gestor pede esclarecimentos]
+
+  %% Fluxo de esclarecimentos retornando ao RH / colaborador
+  L --> M[RH solicita esclarecimentos<br/>ao colaborador]
+  M --> N{Colaborador responde?}
+  N -- Sim --> O[RH reanalisar e<br/>reencaminhar ao gestor]
+  O --> D
+  N -- Não --> H
+
+  %% Sub-processo de registro do andamento antes da comunicação
+  J --> Rsub
+  K --> Rsub
+  H --> Rsub
+
+  subgraph Registro["Registro do andamento (sub-processo)"]
+    direction TB
+    Rsub[Registrar andamento em planilhas / sistemas]
+  end
+
+  Rsub --> P[Comunicar resultado ao colaborador<br/>(Aprovado / Negado / Arquivado)]
+  P --> End((End))

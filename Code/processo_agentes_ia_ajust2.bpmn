@@ -1,0 +1,421 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL"
+                  xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI"
+                  xmlns:dc="http://www.omg.org/spec/DD/20100524/DC"
+                  xmlns:di="http://www.omg.org/spec/DD/20100524/DI"
+                  id="Definitions_1"
+                  targetNamespace="http://mermaid2bpmn.io/example">
+
+  <!-- Processo principal -->
+  <bpmn:process id="Process_IA_Triagem" name="Agente de IA - Triagem Automática" isExecutable="false">
+
+    <!-- Start -->
+    <bpmn:startEvent id="StartEvent_Inicio" name="Início">
+      <bpmn:outgoing>Flow_Start_to_A</bpmn:outgoing>
+    </bpmn:startEvent>
+
+    <!-- Tarefas e gateways -->
+    <bpmn:task id="Task_Colaborador_Envio" name="Colaborador envia solicitação (E-mail ou Formulário)">
+      <bpmn:incoming>Flow_Start_to_A</bpmn:incoming>
+      <bpmn:outgoing>Flow_A_to_Intake</bpmn:outgoing>
+    </bpmn:task>
+
+    <bpmn:task id="Task_Intake" name="Recepção Automática pela Plataforma RH (valida metadados)">
+      <bpmn:incoming>Flow_A_to_Intake</bpmn:incoming>
+      <bpmn:outgoing>Flow_Intake_to_IAChat</bpmn:outgoing>
+    </bpmn:task>
+
+    <bpmn:task id="Task_IA_Chat" name="IA conversa com colaborador (coleta dados, esclarece finalidade)">
+      <bpmn:incoming>Flow_Intake_to_IAChat</bpmn:incoming>
+      <bpmn:outgoing>Flow_IAChat_to_IAVerify</bpmn:outgoing>
+    </bpmn:task>
+
+    <bpmn:task id="Task_IA_Verify" name="IA verifica elegibilidade (regulamentos internos + base cadastral)">
+      <bpmn:incoming>Flow_IAChat_to_IAVerify</bpmn:incoming>
+      <bpmn:outgoing>Flow_IAVerify_to_DocsCheck</bpmn:outgoing>
+      <bpmn:outgoing>Flow_IAVerify_to_Inconclusive</bpmn:outgoing>
+    </bpmn:task>
+
+    <bpmn:exclusiveGateway id="Gateway_DocsCheck" name="Documentação completa?">
+      <bpmn:incoming>Flow_IAVerify_to_DocsCheck</bpmn:incoming>
+      <bpmn:outgoing>Flow_DocsCheck_no_to_RequestDocs</bpmn:outgoing>
+      <bpmn:outgoing>Flow_DocsCheck_yes_to_Elegivel</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+
+    <bpmn:task id="Task_RequestDocs" name="IA solicita documentos adicionais ao colaborador">
+      <bpmn:incoming>Flow_DocsCheck_no_to_RequestDocs</bpmn:incoming>
+      <bpmn:outgoing>Flow_RequestDocs_to_ColabSendDocs</bpmn:outgoing>
+    </bpmn:task>
+
+    <bpmn:task id="Task_Colab_SendDocs" name="Colaborador envia documentos (upload)">
+      <bpmn:incoming>Flow_RequestDocs_to_ColabSendDocs</bpmn:incoming>
+      <bpmn:outgoing>Flow_ColabSendDocs_to_IAVerify</bpmn:outgoing>
+    </bpmn:task>
+
+    <bpmn:exclusiveGateway id="Gateway_Elegivel" name="Elegível pelo agente de IA?">
+      <bpmn:incoming>Flow_DocsCheck_yes_to_Elegivel</bpmn:incoming>
+      <bpmn:outgoing>Flow_Elegivel_no_to_AutoRecordDenied</bpmn:outgoing>
+      <bpmn:outgoing>Flow_Elegivel_yes_to_PrepareApproval</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+
+    <bpmn:task id="Task_IA_Inconclusive" name="IA inconclusiva (encaminhar para RH humano)">
+      <bpmn:incoming>Flow_IAVerify_to_Inconclusive</bpmn:incoming>
+      <bpmn:outgoing>Flow_Inconclusive_to_RHManual</bpmn:outgoing>
+    </bpmn:task>
+
+    <bpmn:task id="Task_RH_Manual" name="RH analisa manualmente (verificação humana)">
+      <bpmn:incoming>Flow_Inconclusive_to_RHManual</bpmn:incoming>
+      <bpmn:outgoing>Flow_RHManual_to_RHDecision</bpmn:outgoing>
+    </bpmn:task>
+
+    <bpmn:exclusiveGateway id="Gateway_RH_Decision" name="Gestor aprova? (RH)">
+      <bpmn:incoming>Flow_RHManual_to_RHDecision</bpmn:incoming>
+      <bpmn:outgoing>Flow_RHDecision_yes_to_AutoRecordApproved</bpmn:outgoing>
+      <bpmn:outgoing>Flow_RHDecision_no_to_AutoRecordDenied</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+
+    <bpmn:task id="Task_Auto_Record_Denied" name="Registrar andamento em arquivo de controle (automático) - NEGADO">
+      <bpmn:incoming>Flow_Elegivel_no_to_AutoRecordDenied</bpmn:incoming>
+      <bpmn:incoming>Flow_GestorDecision_no_to_AutoRecordDenied</bpmn:incoming>
+      <bpmn:incoming>Flow_RHDecision_no_to_AutoRecordDenied</bpmn:incoming>
+      <bpmn:outgoing>Flow_AutoRecordDenied_to_NotifyDenied</bpmn:outgoing>
+      <bpmn:outgoing>Flow_AutoRecordDenied_to_AuditLog</bpmn:outgoing>
+    </bpmn:task>
+
+    <bpmn:task id="Task_Notify_Denied" name="Sistema comunica ao colaborador: Benefício NEGADO">
+      <bpmn:incoming>Flow_AutoRecordDenied_to_NotifyDenied</bpmn:incoming>
+      <bpmn:outgoing>Flow_NotifyDenied_to_Archive</bpmn:outgoing>
+    </bpmn:task>
+
+    <bpmn:task id="Task_Archive" name="Arquivar solicitação e documentos">
+      <bpmn:incoming>Flow_NotifyDenied_to_Archive</bpmn:incoming>
+      <bpmn:incoming>Flow_NotifyApproved_to_Archive</bpmn:incoming>
+      <bpmn:incoming>Flow_AuditLog_to_Archive</bpmn:incoming>
+      <bpmn:outgoing>Flow_Archive_to_End</bpmn:outgoing>
+    </bpmn:task>
+
+    <bpmn:endEvent id="EndEvent_Fim" name="Fim">
+      <bpmn:incoming>Flow_Archive_to_End</bpmn:incoming>
+    </bpmn:endEvent>
+
+    <bpmn:task id="Task_Prepare_Approval" name="IA prepara dossiê e evidência (acrescenta justificativas e docs)">
+      <bpmn:incoming>Flow_Elegivel_yes_to_PrepareApproval</bpmn:incoming>
+      <bpmn:outgoing>Flow_PrepareApproval_to_SubmitGestor</bpmn:outgoing>
+    </bpmn:task>
+
+    <bpmn:task id="Task_Submit_Gestor" name="Encaminhar para aprovação formal (gestor)">
+      <bpmn:incoming>Flow_PrepareApproval_to_SubmitGestor</bpmn:incoming>
+      <bpmn:outgoing>Flow_SubmitGestor_to_GestorDecision</bpmn:outgoing>
+    </bpmn:task>
+
+    <bpmn:exclusiveGateway id="Gateway_Gestor_Decision" name="Gestor aprova?">
+      <bpmn:incoming>Flow_SubmitGestor_to_GestorDecision</bpmn:incoming>
+      <bpmn:outgoing>Flow_GestorDecision_yes_to_AutoRecordApproved</bpmn:outgoing>
+      <bpmn:outgoing>Flow_GestorDecision_no_to_AutoRecordDenied</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+
+    <bpmn:task id="Task_Auto_Record_Approved" name="Registrar andamento em arquivo de controle (automático) - APROVADO">
+      <bpmn:incoming>Flow_GestorDecision_yes_to_AutoRecordApproved</bpmn:incoming>
+      <bpmn:incoming>Flow_RHDecision_yes_to_AutoRecordApproved</bpmn:incoming>
+      <bpmn:outgoing>Flow_AutoRecordApproved_to_NotifyApproved</bpmn:outgoing>
+      <bpmn:outgoing>Flow_AutoRecordApproved_to_AuditLog</bpmn:outgoing>
+    </bpmn:task>
+
+    <bpmn:task id="Task_Notify_Approved" name="Sistema comunica ao colaborador: Benefício APROVADO">
+      <bpmn:incoming>Flow_AutoRecordApproved_to_NotifyApproved</bpmn:incoming>
+      <bpmn:outgoing>Flow_NotifyApproved_to_Archive</bpmn:outgoing>
+    </bpmn:task>
+
+    <bpmn:task id="Task_Audit_Log" name="Gerar log de auditoria (versão, timestamps, evidências)">
+      <bpmn:incoming>Flow_AutoRecordApproved_to_AuditLog</bpmn:incoming>
+      <bpmn:incoming>Flow_AutoRecordDenied_to_AuditLog</bpmn:incoming>
+      <bpmn:outgoing>Flow_AuditLog_to_Archive</bpmn:outgoing>
+    </bpmn:task>
+
+    <!-- Sequence flows -->
+    <bpmn:sequenceFlow id="Flow_Start_to_A" sourceRef="StartEvent_Inicio" targetRef="Task_Colaborador_Envio"/>
+    <bpmn:sequenceFlow id="Flow_A_to_Intake" sourceRef="Task_Colaborador_Envio" targetRef="Task_Intake"/>
+    <bpmn:sequenceFlow id="Flow_Intake_to_IAChat" sourceRef="Task_Intake" targetRef="Task_IA_Chat"/>
+    <bpmn:sequenceFlow id="Flow_IAChat_to_IAVerify" sourceRef="Task_IA_Chat" targetRef="Task_IA_Verify"/>
+    <bpmn:sequenceFlow id="Flow_IAVerify_to_DocsCheck" sourceRef="Task_IA_Verify" targetRef="Gateway_DocsCheck"/>
+    <bpmn:sequenceFlow id="Flow_DocsCheck_no_to_RequestDocs" sourceRef="Gateway_DocsCheck" targetRef="Task_RequestDocs" />
+    <bpmn:sequenceFlow id="Flow_RequestDocs_to_ColabSendDocs" sourceRef="Task_RequestDocs" targetRef="Task_Colab_SendDocs" />
+    <bpmn:sequenceFlow id="Flow_ColabSendDocs_to_IAVerify" sourceRef="Task_Colab_SendDocs" targetRef="Task_IA_Verify" />
+    <bpmn:sequenceFlow id="Flow_DocsCheck_yes_to_Elegivel" sourceRef="Gateway_DocsCheck" targetRef="Gateway_Elegivel" />
+
+    <bpmn:sequenceFlow id="Flow_IAVerify_to_Inconclusive" sourceRef="Task_IA_Verify" targetRef="Task_IA_Inconclusive"/>
+
+    <bpmn:sequenceFlow id="Flow_Inconclusive_to_RHManual" sourceRef="Task_IA_Inconclusive" targetRef="Task_RH_Manual"/>
+    <bpmn:sequenceFlow id="Flow_RHManual_to_RHDecision" sourceRef="Task_RH_Manual" targetRef="Gateway_RH_Decision"/>
+
+    <bpmn:sequenceFlow id="Flow_RHDecision_yes_to_AutoRecordApproved" sourceRef="Gateway_RH_Decision" targetRef="Task_Auto_Record_Approved"/>
+    <bpmn:sequenceFlow id="Flow_RHDecision_no_to_AutoRecordDenied" sourceRef="Gateway_RH_Decision" targetRef="Task_Auto_Record_Denied"/>
+
+    <bpmn:sequenceFlow id="Flow_Elegivel_no_to_AutoRecordDenied" sourceRef="Gateway_Elegivel" targetRef="Task_Auto_Record_Denied"/>
+    <bpmn:sequenceFlow id="Flow_Elegivel_yes_to_PrepareApproval" sourceRef="Gateway_Elegivel" targetRef="Task_Prepare_Approval"/>
+
+    <bpmn:sequenceFlow id="Flow_AutoRecordDenied_to_NotifyDenied" sourceRef="Task_Auto_Record_Denied" targetRef="Task_Notify_Denied"/>
+    <bpmn:sequenceFlow id="Flow_NotifyDenied_to_Archive" sourceRef="Task_Notify_Denied" targetRef="Task_Archive"/>
+    <bpmn:sequenceFlow id="Flow_Archive_to_End" sourceRef="Task_Archive" targetRef="EndEvent_Fim"/>
+
+    <bpmn:sequenceFlow id="Flow_PrepareApproval_to_SubmitGestor" sourceRef="Task_Prepare_Approval" targetRef="Task_Submit_Gestor"/>
+    <bpmn:sequenceFlow id="Flow_SubmitGestor_to_GestorDecision" sourceRef="Task_Submit_Gestor" targetRef="Gateway_Gestor_Decision"/>
+
+    <bpmn:sequenceFlow id="Flow_GestorDecision_yes_to_AutoRecordApproved" sourceRef="Gateway_Gestor_Decision" targetRef="Task_Auto_Record_Approved"/>
+    <bpmn:sequenceFlow id="Flow_GestorDecision_no_to_AutoRecordDenied" sourceRef="Gateway_Gestor_Decision" targetRef="Task_Auto_Record_Denied"/>
+
+    <bpmn:sequenceFlow id="Flow_AutoRecordApproved_to_NotifyApproved" sourceRef="Task_Auto_Record_Approved" targetRef="Task_Notify_Approved"/>
+    <bpmn:sequenceFlow id="Flow_NotifyApproved_to_Archive" sourceRef="Task_Notify_Approved" targetRef="Task_Archive"/>
+
+    <bpmn:sequenceFlow id="Flow_AutoRecordApproved_to_AuditLog" sourceRef="Task_Auto_Record_Approved" targetRef="Task_Audit_Log"/>
+    <bpmn:sequenceFlow id="Flow_AutoRecordDenied_to_AuditLog" sourceRef="Task_Auto_Record_Denied" targetRef="Task_Audit_Log"/>
+
+    <bpmn:sequenceFlow id="Flow_AuditLog_to_Archive" sourceRef="Task_Audit_Log" targetRef="Task_Archive"/>
+
+  </bpmn:process>
+
+  <!-- BPMN Diagram (posicionamento aproximado) -->
+  <bpmndi:BPMNDiagram id="BPMNDiagram_1">
+    <bpmndi:BPMNPlane id="BPMNPlane_1" bpmnElement="Process_IA_Triagem">
+
+      <!-- Shapes -->
+      <bpmndi:BPMNShape id="Shape_Start" bpmnElement="StartEvent_Inicio">
+        <dc:Bounds x="50" y="50" width="36" height="36"/>
+        <bpmndi:BPMNLabel><dc:Bounds x="45" y="90" width="46" height="14"/></bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+
+      <bpmndi:BPMNShape id="Shape_Task_A" bpmnElement="Task_Colaborador_Envio">
+        <dc:Bounds x="140" y="40" width="180" height="60"/>
+      </bpmndi:BPMNShape>
+
+      <bpmndi:BPMNShape id="Shape_Task_Intake" bpmnElement="Task_Intake">
+        <dc:Bounds x="350" y="40" width="220" height="60"/>
+      </bpmndi:BPMNShape>
+
+      <bpmndi:BPMNShape id="Shape_Task_IA_Chat" bpmnElement="Task_IA_Chat">
+        <dc:Bounds x="600" y="40" width="220" height="60"/>
+      </bpmndi:BPMNShape>
+
+      <bpmndi:BPMNShape id="Shape_Task_IA_Verify" bpmnElement="Task_IA_Verify">
+        <dc:Bounds x="860" y="40" width="260" height="60"/>
+      </bpmndi:BPMNShape>
+
+      <bpmndi:BPMNShape id="Shape_Gateway_DocsCheck" bpmnElement="Gateway_DocsCheck" isMarkerVisible="true">
+        <dc:Bounds x="1150" y="50" width="50" height="50"/>
+      </bpmndi:BPMNShape>
+
+      <bpmndi:BPMNShape id="Shape_Task_RequestDocs" bpmnElement="Task_RequestDocs">
+        <dc:Bounds x="1270" y="10" width="220" height="60"/>
+      </bpmndi:BPMNShape>
+
+      <bpmndi:BPMNShape id="Shape_Task_Colab_SendDocs" bpmnElement="Task_Colab_SendDocs">
+        <dc:Bounds x="1270" y="110" width="220" height="60"/>
+      </bpmndi:BPMNShape>
+
+      <bpmndi:BPMNShape id="Shape_Gateway_Elegivel" bpmnElement="Gateway_Elegivel">
+        <dc:Bounds x="1150" y="170" width="50" height="50"/>
+      </bpmndi:BPMNShape>
+
+      <bpmndi:BPMNShape id="Shape_Task_IA_Inconclusive" bpmnElement="Task_IA_Inconclusive">
+        <dc:Bounds x="860" y="140" width="260" height="60"/>
+      </bpmndi:BPMNShape>
+
+      <bpmndi:BPMNShape id="Shape_Task_RH_Manual" bpmnElement="Task_RH_Manual">
+        <dc:Bounds x="1150" y="140" width="220" height="60"/>
+      </bpmndi:BPMNShape>
+
+      <bpmndi:BPMNShape id="Shape_Gateway_RH_Decision" bpmnElement="Gateway_RH_Decision">
+        <dc:Bounds x="1400" y="150" width="50" height="50"/>
+      </bpmndi:BPMNShape>
+
+      <bpmndi:BPMNShape id="Shape_Task_Auto_Record_Denied" bpmnElement="Task_Auto_Record_Denied">
+        <dc:Bounds x="1650" y="10" width="220" height="60"/>
+      </bpmndi:BPMNShape>
+
+      <bpmndi:BPMNShape id="Shape_Task_Notify_Denied" bpmnElement="Task_Notify_Denied">
+        <dc:Bounds x="1900" y="10" width="240" height="60"/>
+      </bpmndi:BPMNShape>
+
+      <bpmndi:BPMNShape id="Shape_Task_Archive" bpmnElement="Task_Archive">
+        <dc:Bounds x="2170" y="40" width="240" height="60"/>
+      </bpmndi:BPMNShape>
+
+      <bpmndi:BPMNShape id="Shape_End" bpmnElement="EndEvent_Fim">
+        <dc:Bounds x="2450" y="50" width="36" height="36"/>
+      </bpmndi:BPMNShape>
+
+      <bpmndi:BPMNShape id="Shape_Task_Prepare_Approval" bpmnElement="Task_Prepare_Approval">
+        <dc:Bounds x="1400" y="40" width="240" height="60"/>
+      </bpmndi:BPMNShape>
+
+      <bpmndi:BPMNShape id="Shape_Task_Submit_Gestor" bpmnElement="Task_Submit_Gestor">
+        <dc:Bounds x="1650" y="40" width="220" height="60"/>
+      </bpmndi:BPMNShape>
+
+      <bpmndi:BPMNShape id="Shape_Gateway_Gestor_Decision" bpmnElement="Gateway_Gestor_Decision">
+        <dc:Bounds x="1900" y="40" width="50" height="50"/>
+      </bpmndi:BPMNShape>
+
+      <bpmndi:BPMNShape id="Shape_Task_Auto_Record_Approved" bpmnElement="Task_Auto_Record_Approved">
+        <dc:Bounds x="2120" y="120" width="220" height="60"/>
+      </bpmndi:BPMNShape>
+
+      <bpmndi:BPMNShape id="Shape_Task_Notify_Approved" bpmnElement="Task_Notify_Approved">
+        <dc:Bounds x="2360" y="120" width="240" height="60"/>
+      </bpmndi:BPMNShape>
+
+      <bpmndi:BPMNShape id="Shape_Task_Audit_Log" bpmnElement="Task_Audit_Log">
+        <dc:Bounds x="1900" y="220" width="240" height="60"/>
+      </bpmndi:BPMNShape>
+
+      <!-- Edges (fluxos) - waypoints aproximados -->
+      <bpmndi:BPMNEdge id="Edge_Flow_Start_to_A" bpmnElement="Flow_Start_to_A">
+        <di:waypoint x="86" y="68"/>
+        <di:waypoint x="140" y="68"/>
+      </bpmndi:BPMNEdge>
+
+      <bpmndi:BPMNEdge id="Edge_Flow_A_to_Intake" bpmnElement="Flow_A_to_Intake">
+        <di:waypoint x="320" y="68"/>
+        <di:waypoint x="350" y="68"/>
+      </bpmndi:BPMNEdge>
+
+      <bpmndi:BPMNEdge id="Edge_Flow_Intake_to_IAChat" bpmnElement="Flow_Intake_to_IAChat">
+        <di:waypoint x="570" y="68"/>
+        <di:waypoint x="600" y="68"/>
+      </bpmndi:BPMNEdge>
+
+      <bpmndi:BPMNEdge id="Edge_Flow_IAChat_to_IAVerify" bpmnElement="Flow_IAChat_to_IAVerify">
+        <di:waypoint x="820" y="68"/>
+        <di:waypoint x="860" y="68"/>
+      </bpmndi:BPMNEdge>
+
+      <bpmndi:BPMNEdge id="Edge_Flow_IAVerify_to_DocsCheck" bpmnElement="Flow_IAVerify_to_DocsCheck">
+        <di:waypoint x="1120" y="68"/>
+        <di:waypoint x="1150" y="75"/>
+      </bpmndi:BPMNEdge>
+
+      <bpmndi:BPMNEdge id="Edge_Flow_DocsCheck_no_to_RequestDocs" bpmnElement="Flow_DocsCheck_no_to_RequestDocs">
+        <di:waypoint x="1200" y="55"/>
+        <di:waypoint x="1270" y="40"/>
+      </bpmndi:BPMNEdge>
+
+      <bpmndi:BPMNEdge id="Edge_Flow_RequestDocs_to_ColabSendDocs" bpmnElement="Flow_RequestDocs_to_ColabSendDocs">
+        <di:waypoint x="1490" y="40"/>
+        <di:waypoint x="1270" y="140"/>
+      </bpmndi:BPMNEdge>
+
+      <bpmndi:BPMNEdge id="Edge_Flow_ColabSendDocs_to_IAVerify" bpmnElement="Flow_ColabSendDocs_to_IAVerify">
+        <di:waypoint x="1490" y="140"/>
+        <di:waypoint x="1120" y="140"/>
+        <di:waypoint x="1120" y="100"/>
+        <di:waypoint x="1120" y="80"/>
+        <di:waypoint x="860" y="80"/>
+      </bpmndi:BPMNEdge>
+
+      <bpmndi:BPMNEdge id="Edge_Flow_DocsCheck_yes_to_Elegivel" bpmnElement="Flow_DocsCheck_yes_to_Elegivel">
+        <di:waypoint x="1200" y="100"/>
+        <di:waypoint x="1150" y="195"/>
+      </bpmndi:BPMNEdge>
+
+      <bpmndi:BPMNEdge id="Edge_Flow_IAVerify_to_Inconclusive" bpmnElement="Flow_IAVerify_to_Inconclusive">
+        <di:waypoint x="1120" y="100"/>
+        <di:waypoint x="860" y="170"/>
+      </bpmndi:BPMNEdge>
+
+      <bpmndi:BPMNEdge id="Edge_Flow_Inconclusive_to_RHManual" bpmnElement="Flow_Inconclusive_to_RHManual">
+        <di:waypoint x="1120" y="200"/>
+        <di:waypoint x="1150" y="170"/>
+      </bpmndi:BPMNEdge>
+
+      <bpmndi:BPMNEdge id="Edge_Flow_RHManual_to_RHDecision" bpmnElement="Flow_RHManual_to_RHDecision">
+        <di:waypoint x="1370" y="170"/>
+        <di:waypoint x="1400" y="175"/>
+      </bpmndi:BPMNEdge>
+
+      <bpmndi:BPMNEdge id="Edge_Flow_RHDecision_yes_to_AutoRecordApproved" bpmnElement="Flow_RHDecision_yes_to_AutoRecordApproved">
+        <di:waypoint x="1450" y="175"/>
+        <di:waypoint x="1760" y="150"/>
+        <di:waypoint x="1760" y="150"/>
+        <di:waypoint x="2120" y="150"/>
+      </bpmndi:BPMNEdge>
+
+      <bpmndi:BPMNEdge id="Edge_Flow_RHDecision_no_to_AutoRecordDenied" bpmnElement="Flow_RHDecision_no_to_AutoRecordDenied">
+        <di:waypoint x="1450" y="175"/>
+        <di:waypoint x="1760" y="40"/>
+        <di:waypoint x="1650" y="40"/>
+      </bpmndi:BPMNEdge>
+
+      <bpmndi:BPMNEdge id="Edge_Flow_Elegivel_no_to_AutoRecordDenied" bpmnElement="Flow_Elegivel_no_to_AutoRecordDenied">
+        <di:waypoint x="1200" y="195"/>
+        <di:waypoint x="1650" y="40"/>
+      </bpmndi:BPMNEdge>
+
+      <bpmndi:BPMNEdge id="Edge_Flow_Elegivel_yes_to_PrepareApproval" bpmnElement="Flow_Elegivel_yes_to_PrepareApproval">
+        <di:waypoint x="1200" y="195"/>
+        <di:waypoint x="1400" y="70"/>
+      </bpmndi:BPMNEdge>
+
+      <bpmndi:BPMNEdge id="Edge_Flow_AutoRecordDenied_to_NotifyDenied" bpmnElement="Flow_AutoRecordDenied_to_NotifyDenied">
+        <di:waypoint x="1870" y="40"/>
+        <di:waypoint x="1900" y="40"/>
+      </bpmndi:BPMNEdge>
+
+      <bpmndi:BPMNEdge id="Edge_Flow_NotifyDenied_to_Archive" bpmnElement="Flow_NotifyDenied_to_Archive">
+        <di:waypoint x="2140" y="40"/>
+        <di:waypoint x="2170" y="70"/>
+      </bpmndi:BPMNEdge>
+
+      <bpmndi:BPMNEdge id="Edge_Flow_Archive_to_End" bpmnElement="Flow_Archive_to_End">
+        <di:waypoint x="2410" y="70"/>
+        <di:waypoint x="2450" y="68"/>
+      </bpmndi:BPMNEdge>
+
+      <bpmndi:BPMNEdge id="Edge_Flow_PrepareApproval_to_SubmitGestor" bpmnElement="Flow_PrepareApproval_to_SubmitGestor">
+        <di:waypoint x="1640" y="70"/>
+        <di:waypoint x="1650" y="70"/>
+      </bpmndi:BPMNEdge>
+
+      <bpmndi:BPMNEdge id="Edge_Flow_SubmitGestor_to_GestorDecision" bpmnElement="Flow_SubmitGestor_to_GestorDecision">
+        <di:waypoint x="1870" y="70"/>
+        <di:waypoint x="1900" y="70"/>
+      </bpmndi:BPMNEdge>
+
+      <bpmndi:BPMNEdge id="Edge_Flow_GestorDecision_yes_to_AutoRecordApproved" bpmnElement="Flow_GestorDecision_yes_to_AutoRecordApproved">
+        <di:waypoint x="1950" y="70"/>
+        <di:waypoint x="2120" y="150"/>
+      </bpmndi:BPMNEdge>
+
+      <bpmndi:BPMNEdge id="Edge_Flow_GestorDecision_no_to_AutoRecordDenied" bpmnElement="Flow_GestorDecision_no_to_AutoRecordDenied">
+        <di:waypoint x="1950" y="70"/>
+        <di:waypoint x="1650" y="40"/>
+      </bpmndi:BPMNEdge>
+
+      <bpmndi:BPMNEdge id="Edge_Flow_AutoRecordApproved_to_NotifyApproved" bpmnElement="Flow_AutoRecordApproved_to_NotifyApproved">
+        <di:waypoint x="2340" y="150"/>
+        <di:waypoint x="2360" y="150"/>
+      </bpmndi:BPMNEdge>
+
+      <bpmndi:BPMNEdge id="Edge_Flow_NotifyApproved_to_Archive" bpmnElement="Flow_NotifyApproved_to_Archive">
+        <di:waypoint x="2600" y="150"/>
+        <di:waypoint x="2170" y="70"/>
+      </bpmndi:BPMNEdge>
+
+      <bpmndi:BPMNEdge id="Edge_Flow_AutoRecordApproved_to_AuditLog" bpmnElement="Flow_AutoRecordApproved_to_AuditLog">
+        <di:waypoint x="2240" y="180"/>
+        <di:waypoint x="1900" y="250"/>
+      </bpmndi:BPMNEdge>
+
+      <bpmndi:BPMNEdge id="Edge_Flow_AutoRecordDenied_to_AuditLog" bpmnElement="Flow_AutoRecordDenied_to_AuditLog">
+        <di:waypoint x="1760" y="40"/>
+        <di:waypoint x="1900" y="250"/>
+      </bpmndi:BPMNEdge>
+
+      <bpmndi:BPMNEdge id="Edge_Flow_AuditLog_to_Archive" bpmnElement="Flow_AuditLog_to_Archive">
+        <di:waypoint x="2140" y="250"/>
+        <di:waypoint x="2170" y="70"/>
+      </bpmndi:BPMNEdge>
+
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+
+</bpmn:definitions>

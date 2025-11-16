@@ -1,0 +1,273 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+                  xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL"
+                  xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI"
+                  xmlns:dc="http://www.omg.org/spec/DD/20100524/DC"
+                  xmlns:di="http://www.omg.org/spec/DD/20100524/DI"
+                  id="Definitions_MermaidToBPMN"
+                  targetNamespace="http://example.com/bpmn2">
+  <!-- Processo principal -->
+  <bpmn:process id="Process_Solicitacao" isExecutable="false" name="Processo: Solicitação de RH">
+    <!-- Start -->
+    <bpmn:startEvent id="Start_A" name="Início">
+      <bpmn:outgoing>Flow_1</bpmn:outgoing>
+    </bpmn:startEvent>
+
+    <!-- Tarefas -->
+    <bpmn:task id="Task_B" name="Colaborador envia solicitação">
+      <bpmn:incoming>Flow_1</bpmn:incoming>
+      <bpmn:outgoing>Flow_2</bpmn:outgoing>
+    </bpmn:task>
+
+    <bpmn:task id="Task_C" name="RH recebe e analisa elegibilidade">
+      <bpmn:incoming>Flow_2</bpmn:incoming>
+      <bpmn:outgoing>Flow_3</bpmn:outgoing>
+    </bpmn:task>
+
+    <!-- Gateway: documentos completos? -->
+    <bpmn:exclusiveGateway id="Gateway_D" name="Documentos completos?">
+      <bpmn:incoming>Flow_3</bpmn:incoming>
+      <bpmn:outgoing>Flow_4</bpmn:outgoing> <!-- Não -->
+      <bpmn:outgoing>Flow_7</bpmn:outgoing> <!-- Sim -->
+    </bpmn:exclusiveGateway>
+
+    <bpmn:task id="Task_E" name="RH solicita documentos">
+      <bpmn:incoming>Flow_4</bpmn:incoming>
+      <bpmn:outgoing>Flow_5</bpmn:outgoing>
+    </bpmn:task>
+
+    <bpmn:task id="Task_F" name="Colaborador envia complementares">
+      <bpmn:incoming>Flow_5</bpmn:incoming>
+      <bpmn:outgoing>Flow_6</bpmn:outgoing>
+    </bpmn:task>
+
+    <bpmn:task id="Task_G" name="RH revisa informações">
+      <bpmn:incoming>Flow_6</bpmn:incoming>
+      <bpmn:incoming>Flow_7</bpmn:incoming>
+      <bpmn:outgoing>Flow_8</bpmn:outgoing>
+    </bpmn:task>
+
+    <bpmn:task id="Task_H" name="Encaminhar ao gestor">
+      <bpmn:incoming>Flow_8</bpmn:incoming>
+      <bpmn:outgoing>Flow_9</bpmn:outgoing>
+    </bpmn:task>
+
+    <!-- Gateway: Aprovado? -->
+    <bpmn:exclusiveGateway id="Gateway_I" name="Aprovado?">
+      <bpmn:incoming>Flow_9</bpmn:incoming>
+      <bpmn:outgoing>Flow_10</bpmn:outgoing> <!-- Sim -->
+      <bpmn:outgoing>Flow_11</bpmn:outgoing> <!-- Não -->
+    </bpmn:exclusiveGateway>
+
+    <bpmn:task id="Task_J" name="Registrar andamento">
+      <bpmn:incoming>Flow_10</bpmn:incoming>
+      <bpmn:outgoing>Flow_12</bpmn:outgoing>
+    </bpmn:task>
+
+    <bpmn:task id="Task_K" name="Registrar andamento">
+      <bpmn:incoming>Flow_11</bpmn:incoming>
+      <bpmn:outgoing>Flow_13</bpmn:outgoing>
+    </bpmn:task>
+
+    <bpmn:task id="Task_L" name="Comunicar aprovação">
+      <bpmn:incoming>Flow_12</bpmn:incoming>
+      <bpmn:outgoing>Flow_14</bpmn:outgoing>
+    </bpmn:task>
+
+    <bpmn:task id="Task_M" name="Comunicar negativa">
+      <bpmn:incoming>Flow_13</bpmn:incoming>
+      <bpmn:outgoing>Flow_15</bpmn:outgoing>
+    </bpmn:task>
+
+    <bpmn:task id="Task_N" name="Arquivar solicitação">
+      <bpmn:incoming>Flow_14</bpmn:incoming>
+      <bpmn:incoming>Flow_15</bpmn:incoming>
+      <bpmn:outgoing>Flow_16</bpmn:outgoing>
+    </bpmn:task>
+
+    <bpmn:endEvent id="End_O" name="Fim">
+      <bpmn:incoming>Flow_16</bpmn:incoming>
+    </bpmn:endEvent>
+
+    <!-- Sequence flows -->
+    <bpmn:sequenceFlow id="Flow_1" name="" sourceRef="Start_A" targetRef="Task_B"/>
+    <bpmn:sequenceFlow id="Flow_2" name="" sourceRef="Task_B" targetRef="Task_C"/>
+    <bpmn:sequenceFlow id="Flow_3" name="" sourceRef="Task_C" targetRef="Gateway_D"/>
+    <bpmn:sequenceFlow id="Flow_4" name="Não" sourceRef="Gateway_D" targetRef="Task_E"/>
+    <bpmn:sequenceFlow id="Flow_5" name="" sourceRef="Task_E" targetRef="Task_F"/>
+    <bpmn:sequenceFlow id="Flow_6" name="" sourceRef="Task_F" targetRef="Task_G"/>
+    <bpmn:sequenceFlow id="Flow_7" name="Sim" sourceRef="Gateway_D" targetRef="Task_G"/>
+    <bpmn:sequenceFlow id="Flow_8" name="" sourceRef="Task_G" targetRef="Task_H"/>
+    <bpmn:sequenceFlow id="Flow_9" name="" sourceRef="Task_H" targetRef="Gateway_I"/>
+    <bpmn:sequenceFlow id="Flow_10" name="Sim" sourceRef="Gateway_I" targetRef="Task_J"/>
+    <bpmn:sequenceFlow id="Flow_11" name="Não" sourceRef="Gateway_I" targetRef="Task_K"/>
+    <bpmn:sequenceFlow id="Flow_12" name="" sourceRef="Task_J" targetRef="Task_L"/>
+    <bpmn:sequenceFlow id="Flow_13" name="" sourceRef="Task_K" targetRef="Task_M"/>
+    <bpmn:sequenceFlow id="Flow_14" name="" sourceRef="Task_L" targetRef="Task_N"/>
+    <bpmn:sequenceFlow id="Flow_15" name="" sourceRef="Task_M" targetRef="Task_N"/>
+    <bpmn:sequenceFlow id="Flow_16" name="" sourceRef="Task_N" targetRef="End_O"/>
+  </bpmn:process>
+
+  <!-- BPMN diagram (posicionamento visual para import no Bizagi / bpmn.io) -->
+  <bpmndi:BPMNDiagram id="BPMNDiagram_Process_Solicitacao">
+    <bpmndi:BPMNPlane id="BPMNPlane_Process_Solicitacao" bpmnElement="Process_Solicitacao">
+      <!-- Shapes: eventos, tarefas, gateways -->
+      <bpmndi:BPMNShape id="Shape_Start_A" bpmnElement="Start_A">
+        <dc:Bounds x="100" y="85" width="36" height="36"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="100" y="125" width="36" height="14"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+
+      <bpmndi:BPMNShape id="Shape_Task_B" bpmnElement="Task_B">
+        <dc:Bounds x="220" y="50" width="140" height="56"/>
+      </bpmndi:BPMNShape>
+
+      <bpmndi:BPMNShape id="Shape_Task_C" bpmnElement="Task_C">
+        <dc:Bounds x="420" y="50" width="160" height="56"/>
+      </bpmndi:BPMNShape>
+
+      <bpmndi:BPMNShape id="Shape_Gateway_D" bpmnElement="Gateway_D" isMarkerVisible="true">
+        <dc:Bounds x="620" y="58" width="50" height="50"/>
+      </bpmndi:BPMNShape>
+
+      <bpmndi:BPMNShape id="Shape_Task_E" bpmnElement="Task_E">
+        <dc:Bounds x="760" y="160" width="140" height="56"/>
+      </bpmndi:BPMNShape>
+
+      <bpmndi:BPMNShape id="Shape_Task_F" bpmnElement="Task_F">
+        <dc:Bounds x="920" y="160" width="140" height="56"/>
+      </bpmndi:BPMNShape>
+
+      <bpmndi:BPMNShape id="Shape_Task_G" bpmnElement="Task_G">
+        <dc:Bounds x="760" y="40" width="140" height="56"/>
+      </bpmndi:BPMNShape>
+
+      <bpmndi:BPMNShape id="Shape_Task_H" bpmnElement="Task_H">
+        <dc:Bounds x="900" y="40" width="140" height="56"/>
+      </bpmndi:BPMNShape>
+
+      <bpmndi:BPMNShape id="Shape_Gateway_I" bpmnElement="Gateway_I" isMarkerVisible="true">
+        <dc:Bounds x="1060" y="58" width="50" height="50"/>
+      </bpmndi:BPMNShape>
+
+      <bpmndi:BPMNShape id="Shape_Task_J" bpmnElement="Task_J">
+        <dc:Bounds x="1140" y="20" width="140" height="56"/>
+      </bpmndi:BPMNShape>
+
+      <bpmndi:BPMNShape id="Shape_Task_K" bpmnElement="Task_K">
+        <dc:Bounds x="1140" y="110" width="140" height="56"/>
+      </bpmndi:BPMNShape>
+
+      <bpmndi:BPMNShape id="Shape_Task_L" bpmnElement="Task_L">
+        <dc:Bounds x="1300" y="20" width="140" height="56"/>
+      </bpmndi:BPMNShape>
+
+      <bpmndi:BPMNShape id="Shape_Task_M" bpmnElement="Task_M">
+        <dc:Bounds x="1300" y="110" width="140" height="56"/>
+      </bpmndi:BPMNShape>
+
+      <bpmndi:BPMNShape id="Shape_Task_N" bpmnElement="Task_N">
+        <dc:Bounds x="1460" y="60" width="140" height="56"/>
+      </bpmndi:BPMNShape>
+
+      <bpmndi:BPMNShape id="Shape_End_O" bpmnElement="End_O">
+        <dc:Bounds x="1620" y="85" width="36" height="36"/>
+      </bpmndi:BPMNShape>
+
+      <!-- Edges: sequence flows with simple waypoint routing -->
+      <bpmndi:BPMNEdge id="Edge_Flow_1" bpmnElement="Flow_1">
+        <di:waypoint x="136" y="103"/>
+        <di:waypoint x="220" y="103"/>
+      </bpmndi:BPMNEdge>
+
+      <bpmndi:BPMNEdge id="Edge_Flow_2" bpmnElement="Flow_2">
+        <di:waypoint x="360" y="103"/>
+        <di:waypoint x="420" y="103"/>
+      </bpmndi:BPMNEdge>
+
+      <bpmndi:BPMNEdge id="Edge_Flow_3" bpmnElement="Flow_3">
+        <di:waypoint x="580" y="103"/>
+        <di:waypoint x="620" y="103"/>
+      </bpmndi:BPMNEdge>
+
+      <bpmndi:BPMNEdge id="Edge_Flow_4" bpmnElement="Flow_4">
+        <di:waypoint x="645" y="133"/>
+        <di:waypoint x="760" y="188"/>
+      </bpmndi:BPMNEdge>
+
+      <bpmndi:BPMNEdge id="Edge_Flow_5" bpmnElement="Flow_5">
+        <di:waypoint x="900" y="188"/>
+        <di:waypoint x="920" y="188"/>
+      </bpmndi:BPMNEdge>
+
+      <bpmndi:BPMNEdge id="Edge_Flow_6" bpmnElement="Flow_6">
+        <di:waypoint x="1060" y="188"/>
+        <di:waypoint x="900" y="116"/>
+        <di:waypoint x="900" y="116"/>
+        <di:waypoint x="900" y="116"/>
+        <di:waypoint x="760" y="68"/>
+      </bpmndi:BPMNEdge>
+
+      <bpmndi:BPMNEdge id="Edge_Flow_7" bpmnElement="Flow_7">
+        <di:waypoint x="645" y="103"/>
+        <di:waypoint x="760" y="68"/>
+      </bpmndi:BPMNEdge>
+
+      <bpmndi:BPMNEdge id="Edge_Flow_8" bpmnElement="Flow_8">
+        <di:waypoint x="900" y="68"/>
+        <di:waypoint x="900" y="68"/>
+        <di:waypoint x="900" y="68"/>
+        <di:waypoint x="900" y="68"/>
+        <di:waypoint x="900" y="68"/>
+        <di:waypoint x="900" y="68"/>
+        <di:waypoint x="900" y="68"/>
+        <di:waypoint x="900" y="68"/>
+        <di:waypoint x="900" y="68"/>
+        <di:waypoint x="900" y="68"/>
+        <di:waypoint x="1040" y="103"/>
+      </bpmndi:BPMNEdge>
+
+      <bpmndi:BPMNEdge id="Edge_Flow_9" bpmnElement="Flow_9">
+        <di:waypoint x="1040" y="103"/>
+        <di:waypoint x="1060" y="103"/>
+      </bpmndi:BPMNEdge>
+
+      <bpmndi:BPMNEdge id="Edge_Flow_10" bpmnElement="Flow_10">
+        <di:waypoint x="1110" y="103"/>
+        <di:waypoint x="1140" y="48"/>
+      </bpmndi:BPMNEdge>
+
+      <bpmndi:BPMNEdge id="Edge_Flow_11" bpmnElement="Flow_11">
+        <di:waypoint x="1110" y="103"/>
+        <di:waypoint x="1140" y="138"/>
+      </bpmndi:BPMNEdge>
+
+      <bpmndi:BPMNEdge id="Edge_Flow_12" bpmnElement="Flow_12">
+        <di:waypoint x="1280" y="48"/>
+        <di:waypoint x="1300" y="48"/>
+      </bpmndi:BPMNEdge>
+
+      <bpmndi:BPMNEdge id="Edge_Flow_13" bpmnElement="Flow_13">
+        <di:waypoint x="1280" y="138"/>
+        <di:waypoint x="1300" y="138"/>
+      </bpmndi:BPMNEdge>
+
+      <bpmndi:BPMNEdge id="Edge_Flow_14" bpmnElement="Flow_14">
+        <di:waypoint x="1440" y="48"/>
+        <di:waypoint x="1460" y="88"/>
+      </bpmndi:BPMNEdge>
+
+      <bpmndi:BPMNEdge id="Edge_Flow_15" bpmnElement="Flow_15">
+        <di:waypoint x="1440" y="138"/>
+        <di:waypoint x="1460" y="88"/>
+      </bpmndi:BPMNEdge>
+
+      <bpmndi:BPMNEdge id="Edge_Flow_16" bpmnElement="Flow_16">
+        <di:waypoint x="1600" y="88"/>
+        <di:waypoint x="1620" y="103"/>
+      </bpmndi:BPMNEdge>
+
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>

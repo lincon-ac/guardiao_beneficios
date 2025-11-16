@@ -1,0 +1,24 @@
+---
+config:
+  theme: base
+  layout: elk
+  look: neo
+---
+flowchart TB
+    Start(("Início")) --> A["Colaborador envia solicitação E-mail ou formulário"]
+    A --> B["RH recebe solicitação"]
+    B --> C["RH analisa elegibilidade com base em regulamentos internos e dados cadastrais"]
+    C --> D{"Documentação completa?"}
+    D -- Não --> E["RH solicita documentos adicionais ao colaborador"]
+    E --> F["Colaborador envia documentos complementares"]
+    F --> G["RH verifica documentos recebidos"]
+    D -- Sim --> G
+    G --> H["RH encaminha solicitação ao gestor aprovaçã formal"]
+    H --> I{"Gestor aprova?"}
+    I -- Sim --> J["RH registra andamento em planilhas e sistemas registro manual, sem automação"]
+    I -- Não --> K["RH registra andamento em planilhas e sistemas registro manual, sem automação"]
+    J --> L["RH comunica ao colaborador: benefício APROVADO"]
+    K --> M["RH comunica ao colaborador: benefício NEGADO"]
+    L --> N["Arquivar solicitação e documentos"]
+    M --> N
+    N --> End(("Fim"))

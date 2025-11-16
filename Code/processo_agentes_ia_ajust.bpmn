@@ -1,0 +1,344 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions
+  xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL"
+  xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI"
+  xmlns:omgdc="http://www.omg.org/spec/DD/20100524/DC"
+  xmlns:omgdi="http://www.omg.org/spec/DD/20100524/DI"
+  id="Defs_Proc_IA_SubExp_Clean_v2"
+  targetNamespace="http://example.com/bpmn">
+
+  <bpmn:process id="Proc_IA_Workflow" isExecutable="false" name="Atendimento via Agente IA / Aprovação (corrigido v2)">
+
+    <!-- Start -->
+    <bpmn:startEvent id="Start" name="Start">
+      <bpmn:outgoing>f1</bpmn:outgoing>
+    </bpmn:startEvent>
+
+    <!-- Primary tasks / gateways -->
+    <bpmn:task id="T01_Submit" name="Colaborador envia solicitação (e-mail / formulário)">
+      <bpmn:incoming>f1</bpmn:incoming>
+      <bpmn:outgoing>f2</bpmn:outgoing>
+    </bpmn:task>
+
+    <bpmn:task id="T02_AgentCollect" name="Agente IA conversa e coleta dados e documentos">
+      <bpmn:incoming>f2</bpmn:incoming>
+      <bpmn:outgoing>f3</bpmn:outgoing>
+    </bpmn:task>
+
+    <bpmn:exclusiveGateway id="G01_Elig" name="Elegível segundo regulamentos e cadastro?">
+      <bpmn:incoming>f3</bpmn:incoming>
+      <bpmn:outgoing>f4_inel</bpmn:outgoing>
+      <bpmn:outgoing>f4_docCheck</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+
+    <bpmn:task id="T03_Ineligible" name="Agente IA gera justificativa de ineligibilidade e prepara comunicação">
+      <bpmn:incoming>f4_inel</bpmn:incoming>
+      <bpmn:outgoing>f5_r1</bpmn:outgoing>
+      <bpmn:outgoing>f6_r2</bpmn:outgoing>
+    </bpmn:task>
+
+    <bpmn:exclusiveGateway id="G02_DocComplete" name="Documentação completa?">
+      <bpmn:incoming>f4_docCheck</bpmn:incoming>
+      <bpmn:incoming>f9</bpmn:incoming>
+      <bpmn:outgoing>f7_requestDocs</bpmn:outgoing>
+      <bpmn:outgoing>f8_toWorkflow</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+
+    <bpmn:task id="T04_RequestDocs" name="Agente IA solicita documentação adicional">
+      <bpmn:incoming>f7_requestDocs</bpmn:incoming>
+      <bpmn:outgoing>f10_deadline</bpmn:outgoing>
+    </bpmn:task>
+
+    <bpmn:exclusiveGateway id="G03_WithinDeadline" name="Documentos enviados dentro do prazo?">
+      <bpmn:incoming>f10_deadline</bpmn:incoming>
+      <bpmn:outgoing>f11_docsOK</bpmn:outgoing>
+      <bpmn:outgoing>f12_archived</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+
+    <bpmn:task id="T05_ValidateDocs" name="Agente IA valida documentos e atualiza solicitação">
+      <bpmn:incoming>f11_docsOK</bpmn:incoming>
+      <bpmn:outgoing>f9</bpmn:outgoing>
+    </bpmn:task>
+
+    <bpmn:task id="T06_Archived" name="Solicitação arquivada automaticamente (flag: arquivada)">
+      <bpmn:incoming>f12_archived</bpmn:incoming>
+      <bpmn:outgoing>f13_r1_from_archived</bpmn:outgoing>
+      <bpmn:outgoing>f13_r2_from_archived</bpmn:outgoing>
+    </bpmn:task>
+
+    <bpmn:task id="T07_TriggerWF" name="Acionar workflow de aprovação (notifica gestor)">
+      <bpmn:incoming>f8_toWorkflow</bpmn:incoming>
+      <bpmn:outgoing>f14_decision</bpmn:outgoing>
+    </bpmn:task>
+
+    <bpmn:exclusiveGateway id="G04_ManagerDecision" name="Decisão do gestor">
+      <bpmn:incoming>f14_decision</bpmn:incoming>
+      <bpmn:outgoing>f15_approved</bpmn:outgoing>
+      <bpmn:outgoing>f16_denied</bpmn:outgoing>
+      <bpmn:outgoing>f17_clarify</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+
+    <bpmn:task id="T08_Approved" name="Aprovado pelo gestor">
+      <bpmn:incoming>f15_approved</bpmn:incoming>
+      <bpmn:outgoing>f6_r2_from_approved</bpmn:outgoing>
+    </bpmn:task>
+
+    <bpmn:task id="T09_Denied" name="Negado pelo gestor">
+      <bpmn:incoming>f16_denied</bpmn:incoming>
+      <bpmn:outgoing>f6_r2_from_denied</bpmn:outgoing>
+    </bpmn:task>
+
+    <bpmn:task id="T10_ReqClarify" name="Gestor solicita esclarecimentos ao Agente IA">
+      <bpmn:incoming>f17_clarify</bpmn:incoming>
+      <bpmn:outgoing>f18_agentCollectClar</bpmn:outgoing>
+    </bpmn:task>
+
+    <bpmn:task id="T11_AgentCollectClar" name="Agente IA coleta esclarecimentos do colaborador">
+      <bpmn:incoming>f18_agentCollectClar</bpmn:incoming>
+      <bpmn:outgoing>f19_updateAndResend</bpmn:outgoing>
+    </bpmn:task>
+
+    <bpmn:task id="T12_AgentUpdate" name="Agente IA atualiza pedido e envia ao gestor">
+      <bpmn:incoming>f19_updateAndResend</bpmn:incoming>
+      <bpmn:outgoing>f14_decision</bpmn:outgoing>
+    </bpmn:task>
+
+    <!-- Subprocesso R01 (real, expandido) -->
+    <bpmn:subProcess id="SP_R01_RegisterEvent" name="Registro: registrar evento e gerar trilha de auditoria" isExpanded="true">
+      <!-- fluxos para/da subProcess são referenciados por sequenceFlows externas -->
+      <!-- Fluxos internos do subprocesso R01 -->
+      <bpmn:startEvent id="R01_Start" name="Start R01">
+        <bpmn:outgoing>r01_f1</bpmn:outgoing>
+      </bpmn:startEvent>
+
+      <bpmn:task id="R01_Task_Log" name="Gravar evento e gerar trilha de auditoria">
+        <bpmn:incoming>r01_f1</bpmn:incoming>
+        <bpmn:outgoing>r01_f2</bpmn:outgoing>
+      </bpmn:task>
+
+      <bpmn:endEvent id="R01_End" name="End R01">
+        <bpmn:incoming>r01_f2</bpmn:incoming>
+      </bpmn:endEvent>
+
+      <bpmn:sequenceFlow id="r01_f1" sourceRef="R01_Start" targetRef="R01_Task_Log"/>
+      <bpmn:sequenceFlow id="r01_f2" sourceRef="R01_Task_Log" targetRef="R01_End"/>
+    </bpmn:subProcess>
+
+    <!-- Subprocesso R02 (real, expandido) -->
+    <bpmn:subProcess id="SP_R02_UpdateStatus" name="Registro: atualizar status, salvar docs, anotar timestamps e versão" isExpanded="true">
+      <!-- Fluxos internos do subprocesso R02 -->
+      <bpmn:startEvent id="R02_Start" name="Start R02">
+        <bpmn:outgoing>r02_f1</bpmn:outgoing>
+      </bpmn:startEvent>
+
+      <bpmn:task id="R02_Task_Update" name="Atualizar status, salvar documentos e anotar timestamps">
+        <bpmn:incoming>r02_f1</bpmn:incoming>
+        <bpmn:outgoing>r02_f2</bpmn:outgoing>
+      </bpmn:task>
+
+      <bpmn:endEvent id="R02_End" name="End R02">
+        <bpmn:incoming>r02_f2</bpmn:incoming>
+      </bpmn:endEvent>
+
+      <bpmn:sequenceFlow id="r02_f1" sourceRef="R02_Start" targetRef="R02_Task_Update"/>
+      <bpmn:sequenceFlow id="r02_f2" sourceRef="R02_Task_Update" targetRef="R02_End"/>
+    </bpmn:subProcess>
+
+    <!-- Notificação final -->
+    <bpmn:task id="T13_Notify" name="Agente IA comunica resultado ao colaborador (Aprovado / Negado / Arquivado / Ineligível)">
+      <bpmn:incoming>f21_notify</bpmn:incoming>
+      <bpmn:outgoing>f22_end</bpmn:outgoing>
+    </bpmn:task>
+
+    <bpmn:endEvent id="End" name="End">
+      <bpmn:incoming>f22_end</bpmn:incoming>
+    </bpmn:endEvent>
+
+    <!-- Sequence Flows (externos) -->
+    <bpmn:sequenceFlow id="f1" sourceRef="Start" targetRef="T01_Submit"/>
+    <bpmn:sequenceFlow id="f2" sourceRef="T01_Submit" targetRef="T02_AgentCollect"/>
+    <bpmn:sequenceFlow id="f3" sourceRef="T02_AgentCollect" targetRef="G01_Elig"/>
+    <bpmn:sequenceFlow id="f4_inel" sourceRef="G01_Elig" targetRef="T03_Ineligible"/>
+    <bpmn:sequenceFlow id="f4_docCheck" sourceRef="G01_Elig" targetRef="G02_DocComplete"/>
+    <bpmn:sequenceFlow id="f5_r1" sourceRef="T03_Ineligible" targetRef="SP_R01_RegisterEvent"/>
+    <bpmn:sequenceFlow id="f6_r2" sourceRef="T03_Ineligible" targetRef="SP_R02_UpdateStatus"/>
+    <bpmn:sequenceFlow id="f7_requestDocs" sourceRef="G02_DocComplete" targetRef="T04_RequestDocs"/>
+    <bpmn:sequenceFlow id="f8_toWorkflow" sourceRef="G02_DocComplete" targetRef="T07_TriggerWF"/>
+    <bpmn:sequenceFlow id="f9" sourceRef="T05_ValidateDocs" targetRef="G02_DocComplete"/>
+    <bpmn:sequenceFlow id="f10_deadline" sourceRef="T04_RequestDocs" targetRef="G03_WithinDeadline"/>
+    <bpmn:sequenceFlow id="f11_docsOK" sourceRef="G03_WithinDeadline" targetRef="T05_ValidateDocs"/>
+    <bpmn:sequenceFlow id="f12_archived" sourceRef="G03_WithinDeadline" targetRef="T06_Archived"/>
+    <bpmn:sequenceFlow id="f13_r1_from_archived" sourceRef="T06_Archived" targetRef="SP_R01_RegisterEvent"/>
+    <bpmn:sequenceFlow id="f13_r2_from_archived" sourceRef="T06_Archived" targetRef="SP_R02_UpdateStatus"/>
+    <bpmn:sequenceFlow id="f14_decision" sourceRef="T07_TriggerWF" targetRef="G04_ManagerDecision"/>
+    <bpmn:sequenceFlow id="f15_approved" sourceRef="G04_ManagerDecision" targetRef="T08_Approved"/>
+    <bpmn:sequenceFlow id="f16_denied" sourceRef="G04_ManagerDecision" targetRef="T09_Denied"/>
+    <bpmn:sequenceFlow id="f17_clarify" sourceRef="G04_ManagerDecision" targetRef="T10_ReqClarify"/>
+    <bpmn:sequenceFlow id="f18_agentCollectClar" sourceRef="T10_ReqClarify" targetRef="T11_AgentCollectClar"/>
+    <bpmn:sequenceFlow id="f19_updateAndResend" sourceRef="T11_AgentCollectClar" targetRef="T12_AgentUpdate"/>
+    <bpmn:sequenceFlow id="f6_r2_from_approved" sourceRef="T08_Approved" targetRef="SP_R02_UpdateStatus"/>
+    <bpmn:sequenceFlow id="f6_r2_from_denied" sourceRef="T09_Denied" targetRef="SP_R02_UpdateStatus"/>
+    <bpmn:sequenceFlow id="f20_r1_to_r2" sourceRef="SP_R01_RegisterEvent" targetRef="SP_R02_UpdateStatus"/>
+    <bpmn:sequenceFlow id="f21_notify" sourceRef="SP_R02_UpdateStatus" targetRef="T13_Notify"/>
+    <bpmn:sequenceFlow id="f22_end" sourceRef="T13_Notify" targetRef="End"/>
+
+  </bpmn:process>
+
+  <!-- BPMN DI (layout limpo; subprocessos expandidos) -->
+  <bpmndi:BPMNDiagram id="Diagram_Proc_Exp_Clean_v2">
+    <bpmndi:BPMNPlane id="Plane_Proc_Exp_Clean_v2" bpmnElement="Proc_IA_Workflow">
+
+      <!-- Main shapes -->
+      <bpmndi:BPMNShape id="sh_Start" bpmnElement="Start">
+        <omgdc:Bounds x="40" y="170" width="36" height="36"/>
+      </bpmndi:BPMNShape>
+
+      <bpmndi:BPMNShape id="sh_T01" bpmnElement="T01_Submit">
+        <omgdc:Bounds x="110" y="150" width="200" height="56"/>
+      </bpmndi:BPMNShape>
+
+      <bpmndi:BPMNShape id="sh_T02" bpmnElement="T02_AgentCollect">
+        <omgdc:Bounds x="340" y="150" width="230" height="56"/>
+      </bpmndi:BPMNShape>
+
+      <bpmndi:BPMNShape id="sh_G01" bpmnElement="G01_Elig">
+        <omgdc:Bounds x="600" y="160" width="48" height="48"/>
+      </bpmndi:BPMNShape>
+
+      <bpmndi:BPMNShape id="sh_T03" bpmnElement="T03_Ineligible">
+        <omgdc:Bounds x="700" y="80" width="260" height="56"/>
+      </bpmndi:BPMNShape>
+
+      <bpmndi:BPMNShape id="sh_G02" bpmnElement="G02_DocComplete">
+        <omgdc:Bounds x="700" y="240" width="48" height="48"/>
+      </bpmndi:BPMNShape>
+
+      <bpmndi:BPMNShape id="sh_T04" bpmnElement="T04_RequestDocs">
+        <omgdc:Bounds x="780" y="220" width="200" height="56"/>
+      </bpmndi:BPMNShape>
+
+      <bpmndi:BPMNShape id="sh_G03" bpmnElement="G03_WithinDeadline">
+        <omgdc:Bounds x="1000" y="220" width="48" height="48"/>
+      </bpmndi:BPMNShape>
+
+      <bpmndi:BPMNShape id="sh_T05" bpmnElement="T05_ValidateDocs">
+        <omgdc:Bounds x="1100" y="200" width="220" height="56"/>
+      </bpmndi:BPMNShape>
+
+      <bpmndi:BPMNShape id="sh_T06" bpmnElement="T06_Archived">
+        <omgdc:Bounds x="1100" y="300" width="220" height="56"/>
+      </bpmndi:BPMNShape>
+
+      <bpmndi:BPMNShape id="sh_T07" bpmnElement="T07_TriggerWF">
+        <omgdc:Bounds x="780" y="80" width="200" height="56"/>
+      </bpmndi:BPMNShape>
+
+      <bpmndi:BPMNShape id="sh_G04" bpmnElement="G04_ManagerDecision">
+        <omgdc:Bounds x="1040" y="80" width="48" height="48"/>
+      </bpmndi:BPMNShape>
+
+      <bpmndi:BPMNShape id="sh_T08" bpmnElement="T08_Approved">
+        <omgdc:Bounds x="1120" y="30" width="180" height="56"/>
+      </bpmndi:BPMNShape>
+
+      <bpmndi:BPMNShape id="sh_T09" bpmnElement="T09_Denied">
+        <omgdc:Bounds x="1120" y="110" width="180" height="56"/>
+      </bpmndi:BPMNShape>
+
+      <bpmndi:BPMNShape id="sh_T10" bpmnElement="T10_ReqClarify">
+        <omgdc:Bounds x="1120" y="190" width="180" height="56"/>
+      </bpmndi:BPMNShape>
+
+      <bpmndi:BPMNShape id="sh_T11" bpmnElement="T11_AgentCollectClar">
+        <omgdc:Bounds x="1340" y="190" width="220" height="56"/>
+      </bpmndi:BPMNShape>
+
+      <bpmndi:BPMNShape id="sh_T12" bpmnElement="T12_AgentUpdate">
+        <omgdc:Bounds x="1580" y="190" width="220" height="56"/>
+      </bpmndi:BPMNShape>
+
+      <!-- SP_R01 expanded -->
+      <bpmndi:BPMNShape id="sh_SP_R01" bpmnElement="SP_R01_RegisterEvent" isExpanded="true">
+        <omgdc:Bounds x="700" y="320" width="340" height="160"/>
+      </bpmndi:BPMNShape>
+
+      <bpmndi:BPMNShape id="sh_R01_Start" bpmnElement="R01_Start">
+        <omgdc:Bounds x="740" y="350" width="28" height="28"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="sh_R01_Task" bpmnElement="R01_Task_Log">
+        <omgdc:Bounds x="780" y="345" width="220" height="40"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="sh_R01_End" bpmnElement="R01_End">
+        <omgdc:Bounds x="1010" y="350" width="28" height="28"/>
+      </bpmndi:BPMNShape>
+
+      <!-- SP_R02 expanded -->
+      <bpmndi:BPMNShape id="sh_SP_R02" bpmnElement="SP_R02_UpdateStatus" isExpanded="true">
+        <omgdc:Bounds x="1060" y="320" width="340" height="160"/>
+      </bpmndi:BPMNShape>
+
+      <bpmndi:BPMNShape id="sh_R02_Start" bpmnElement="R02_Start">
+        <omgdc:Bounds x="1100" y="350" width="28" height="28"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="sh_R02_Task" bpmnElement="R02_Task_Update">
+        <omgdc:Bounds x="1140" y="345" width="260" height="40"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="sh_R02_End" bpmnElement="R02_End">
+        <omgdc:Bounds x="1408" y="350" width="28" height="28"/>
+      </bpmndi:BPMNShape>
+
+      <!-- Notification / End -->
+      <bpmndi:BPMNShape id="sh_T13" bpmnElement="T13_Notify">
+        <omgdc:Bounds x="1060" y="500" width="320" height="56"/>
+      </bpmndi:BPMNShape>
+
+      <bpmndi:BPMNShape id="sh_End" bpmnElement="End">
+        <omgdc:Bounds x="1400" y="520" width="36" height="36"/>
+      </bpmndi:BPMNShape>
+
+      <!-- Edges (clean waypoints) -->
+      <bpmndi:BPMNEdge id="e_f1" bpmnElement="f1"><omgdi:waypoint x="76" y="188"/><omgdi:waypoint x="110" y="178"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="e_f2" bpmnElement="f2"><omgdi:waypoint x="310" y="178"/><omgdi:waypoint x="340" y="178"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="e_f3" bpmnElement="f3"><omgdi:waypoint x="570" y="178"/><omgdi:waypoint x="600" y="184"/></bpmndi:BPMNEdge>
+
+      <bpmndi:BPMNEdge id="e_f4_inel" bpmnElement="f4_inel"><omgdi:waypoint x="625" y="184"/><omgdi:waypoint x="700" y="108"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="e_f4_docCheck" bpmnElement="f4_docCheck"><omgdi:waypoint x="625" y="210"/><omgdi:waypoint x="700" y="264"/></bpmndi:BPMNEdge>
+
+      <bpmndi:BPMNEdge id="e_f5_r1" bpmnElement="f5_r1"><omgdi:waypoint x="960" y="108"/><omgdi:waypoint x="820" y="360"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="e_f6_r2" bpmnElement="f6_r2"><omgdi:waypoint x="960" y="108"/><omgdi:waypoint x="1180" y="360"/></bpmndi:BPMNEdge>
+
+      <bpmndi:BPMNEdge id="e_f7_requestDocs" bpmnElement="f7_requestDocs"><omgdi:waypoint x="748" y="264"/><omgdi:waypoint x="780" y="246"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="e_f8_toWorkflow" bpmnElement="f8_toWorkflow"><omgdi:waypoint x="748" y="216"/><omgdi:waypoint x="780" y="104"/></bpmndi:BPMNEdge>
+
+      <bpmndi:BPMNEdge id="e_f9" bpmnElement="f9"><omgdi:waypoint x="1320" y="216"/><omgdi:waypoint x="748" y="264"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="e_f10_deadline" bpmnElement="f10_deadline"><omgdi:waypoint x="980" y="246"/><omgdi:waypoint x="1000" y="246"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="e_f11_docsOK" bpmnElement="f11_docsOK"><omgdi:waypoint x="1025" y="246"/><omgdi:waypoint x="1100" y="228"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="e_f12_archived" bpmnElement="f12_archived"><omgdi:waypoint x="1025" y="274"/><omgdi:waypoint x="1100" y="328"/></bpmndi:BPMNEdge>
+
+      <bpmndi:BPMNEdge id="e_f13_r1_from_archived" bpmnElement="f13_r1_from_archived"><omgdi:waypoint x="1210" y="328"/><omgdi:waypoint x="820" y="360"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="e_f13_r2_from_archived" bpmnElement="f13_r2_from_archived"><omgdi:waypoint x="1210" y="328"/><omgdi:waypoint x="1180" y="360"/></bpmndi:BPMNEdge>
+
+      <bpmndi:BPMNEdge id="e_f14_decision" bpmnElement="f14_decision"><omgdi:waypoint x="980" y="108"/><omgdi:waypoint x="1040" y="104"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="e_f15_approved" bpmnElement="f15_approved"><omgdi:waypoint x="1088" y="104"/><omgdi:waypoint x="1120" y="58"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="e_f16_denied" bpmnElement="f16_denied"><omgdi:waypoint x="1088" y="126"/><omgdi:waypoint x="1120" y="136"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="e_f17_clarify" bpmnElement="f17_clarify"><omgdi:waypoint x="1088" y="156"/><omgdi:waypoint x="1120" y="218"/></bpmndi:BPMNEdge>
+
+      <bpmndi:BPMNEdge id="e_f18" bpmnElement="f18_agentCollectClar"><omgdi:waypoint x="1300" y="218"/><omgdi:waypoint x="1340" y="218"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="e_f19" bpmnElement="f19_updateAndResend"><omgdi:waypoint x="1540" y="218"/><omgdi:waypoint x="1580" y="218"/></bpmndi:BPMNEdge>
+
+      <!-- Internal edges SP_R01 -->
+      <bpmndi:BPMNEdge id="e_r01_f1" bpmnElement="r01_f1"><omgdi:waypoint x="754" y="364"/><omgdi:waypoint x="780" y="365"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="e_r01_f2" bpmnElement="r01_f2"><omgdi:waypoint x="1000" y="365"/><omgdi:waypoint x="1010" y="364"/></bpmndi:BPMNEdge>
+
+      <!-- Internal edges SP_R02 -->
+      <bpmndi:BPMNEdge id="e_r02_f1" bpmnElement="r02_f1"><omgdi:waypoint x="1114" y="364"/><omgdi:waypoint x="1140" y="365"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="e_r02_f2" bpmnElement="r02_f2"><omgdi:waypoint x="1380" y="365"/><omgdi:waypoint x="1408" y="364"/></bpmndi:BPMNEdge>
+
+      <bpmndi:BPMNEdge id="e_f20_r1_to_r2" bpmnElement="f20_r1_to_r2"><omgdi:waypoint x="1010" y="360"/><omgdi:waypoint x="1060" y="360"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="e_f21_notify" bpmnElement="f21_notify"><omgdi:waypoint x="1180" y="360"/><omgdi:waypoint x="1180" y="500"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="e_f22_end" bpmnElement="f22_end"><omgdi:waypoint x="1380" y="520"/><omgdi:waypoint x="1400" y="540"/></bpmndi:BPMNEdge>
+
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+
+</bpmn:definitions>
